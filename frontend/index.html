@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080a10">
+  <title>Web Crawler — Intelligence Console</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">⌘</div><div><b>CRAWL<span>TRACE</span></b><small>WEB INTELLIGENCE</small></div></div>
+      <div class="side-label">WORKSPACE</div>
+      <a class="nav active" href="#overview">▦ <span>Overview</span></a>
+      <a class="nav" href="#pages">◎ <span>Discovered pages</span></a>
+      <a class="nav" href="#data">⌁ <span>Extracted data</span></a>
+      <div class="side-bottom"><div class="status-dot"></div><span>Local crawler engine</span><small id="apiState">Checking…</small></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><div class="eyebrow">WEB INTELLIGENCE / CRAWLER</div><h1>Website crawler</h1></div><div class="top-right"><span class="live-pill"><i></i> SYSTEM READY</span><span class="avatar" id="userAvatar">CT</span><span class="signed-user" id="signedUser">Signed in</span><button class="logout-btn" id="logoutBtn" type="button">Sign out ↗</button></div></header>
+      <section class="hero panel" id="overview">
+        <div class="hero-copy"><div class="eyebrow">DOMAIN DISCOVERY ENGINE</div><h2>Explore the structure<br>of any <em>website.</em></h2><p>Discover pages, map internal links and extract publicly accessible website data from one workspace.</p></div>
+        <div class="crawl-form">
+          <label for="targetUrl">TARGET WEBSITE</label>
+          <div class="url-input"><span>↗</span><input id="targetUrl" type="url" placeholder="https://example.com" autocomplete="url"><button id="startBtn">Start crawl <b>→</b></button></div>
+          <div class="settings">
+            <div><label for="maxPages">MAX PAGES</label><select id="maxPages"><option value="25">25 pages</option><option value="50" selected>50 pages</option><option value="100">100 pages</option><option value="250">250 pages</option><option value="500">500 pages</option></select></div>
+            <div><label for="delay">REQUEST DELAY</label><select id="delay"><option value="0.5">0.5 sec</option><option value="1" selected>1 sec</option><option value="2">2 sec</option><option value="3">3 sec</option></select></div>
+            <div class="scope-note"><span>◉</span> Same-domain crawling only</div>
+          </div>
+          <div class="form-note">Crawling follows robots.txt and uses a respectful request delay. The mouse crawler requires the CrawlTrace Chrome extension.</div>
+        </div>
+      </section>
+      <section class="metrics">
+        <article class="metric panel"><div class="metric-head">PAGES CRAWLED <span>▤</span></div><strong id="mPages">0</strong><small>Successfully fetched HTML pages</small></article>
+        <article class="metric panel"><div class="metric-head">LINKS DISCOVERED <span>⌁</span></div><strong id="mLinks">0</strong><small>Internal links found</small></article>
+        <article class="metric panel"><div class="metric-head">IMAGES FOUND <span>▧</span></div><strong id="mImages">0</strong><small>Image references extracted</small></article>
+        <article class="metric panel"><div class="metric-head">DOCUMENTS FOUND <span>▤</span></div><strong id="mDocs">0</strong><small>Public document links</small></article>
+      </section>
+      <section class="workspace">
+        <article class="panel graph-panel">
+          <div class="section-head"><div><div class="eyebrow">LIVE TOPOLOGY</div><h3>Website structure</h3></div><span class="tag" id="crawlStatus">IDLE</span></div>
+          <div class="graph-wrap" id="graph"><div class="graph-grid"></div><div class="graph-empty"><div class="orbit">◎</div><b>Waiting for a target</b><span>Start a crawl to map discovered pages and their connections.</span></div></div>
+          <div class="graph-legend"><span><i class="legend-root"></i> Start page</span><span><i class="legend-page"></i> Discovered page</span><span><i class="legend-line"></i> Internal link</span></div>
+        </article>
+        <article class="panel activity-panel">
+          <div class="section-head"><div><div class="eyebrow">ENGINE TELEMETRY</div><h3>Live activity</h3></div><span class="pulse" id="activityPulse">●</span></div>
+          <div class="progress-area"><div class="progress-label"><span id="progressText">Ready to crawl</span><b id="progressPct">0%</b></div><div class="progress-track"><div id="progressBar"></div></div><div class="progress-meta"><span id="visitedText">0 visited</span><span id="queueText">0 queued</span></div></div>
+          <div class="activity-list" id="activityList"><div class="activity-empty">Crawler events will appear here.</div></div>
+          <button class="stop-btn" id="stopBtn" disabled>■ Stop crawling &amp; hide mouse crawler</button><div class="mouse-status" id="mouseStatus">Mouse crawler: waiting for a crawl session</div>
+        </article>
+      </section>
+      <section class="panel text-intelligence" id="textIntelligence">
+        <div class="section-head"><div><div class="eyebrow">READABLE CONTENT EXTRACTION</div><h3>Text intelligence &amp; summary</h3></div><span class="count" id="textParagraphCount">0 paragraphs</span></div>
+        <div class="text-stats"><div><b id="textWordCount">0</b><span>WORDS EXTRACTED</span></div><div><b id="textPageCount">0</b><span>TEXT PAGES</span></div><div><b id="textSectionCount">0</b><span>PARAGRAPHS</span></div></div>
+        <p id="textSummary" class="text-summary">Start a crawl to extract article text and build an extractive summary from the collected content.</p>
+        <div class="text-intel-columns"><div><h4>Key points</h4><ul id="textKeyPoints"><li>Waiting for readable text…</li></ul></div><div><h4>Important terms</h4><div id="textTerms" class="text-terms">—</div></div></div>
+        <p class="highlight-help">On the target website, move your mouse over text. Explored paragraphs are softly highlighted so you can see which sections you have already inspected. Unhighlighted text remains to explore.</p>
+      </section>
+      <section class="panel results-panel" id="pages">
+        <div class="section-head results-head"><div><div class="eyebrow">CRAWL OUTPUT</div><h3>Discovered pages <span class="count" id="resultCount">0</span></h3></div><div class="result-actions"><input id="searchInput" type="search" placeholder="Search pages…"><button class="export-btn" data-export="csv">↓ CSV</button><button class="export-btn" data-export="json">↓ JSON</button><button class="export-btn" data-export="xlsx">↓ Excel</button></div></div>
+        <div class="table-scroll"><table><thead><tr><th>PAGE URL</th><th>HTTP</th><th>PAGE TITLE</th><th>WORDS</th><th>TIME</th></tr></thead><tbody id="resultsBody"><tr><td colspan="5" class="empty-cell">No pages collected yet. Enter a website URL above to begin.</td></tr></tbody></table></div>
+        <div class="table-footer"><span id="tableSummary">Showing 0 pages</span><span>Exports become available after results are collected.</span></div>
+      </section>
+      <section class="panel results-panel" id="mouseData"><div class="section-head"><div><div class="eyebrow">MOUSE CRAWLER CAPTURE</div><h3>Hovered text observations <span class="count" id="hoverCount">0</span></h3></div></div><div class="table-scroll"><table><thead><tr><th>PAGE</th><th>WORD UNDER POINTER</th><th>ELEMENT</th><th>VISIBLE CONTEXT</th><th>LINK TARGET</th><th>TIME</th></tr></thead><tbody id="hoverBody"><tr><td colspan="6" class="empty-cell">Install the Chrome extension, start a crawl, then move your mouse over webpage text.</td></tr></tbody></table></div></section>
+      <section class="panel errors-panel" id="data"><div class="section-head"><div><div class="eyebrow">DIAGNOSTICS</div><h3>Crawl messages</h3></div></div><div id="errorsList" class="errors-list">No warnings or errors.</div></section>
+      <footer>CRAWLTRACE <span>•</span> LOCAL WEB CRAWLER <span class="footer-right">Version 1.4.0</span></footer>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body></html>

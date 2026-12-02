@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+import asyncio
+import re
+import time
+from collections import Counter, deque
+from dataclasses import asdict, dataclass
+from typing import Any
+from urllib.parse import urldefrag, urljoin, urlparse
+from urllib.robotparser import RobotFileParser
+
+import httpx
+from bs4 import BeautifulSoup
+
+DEFAULT_USER_AGENT = "CrawlTrace/1.4 (educational research crawler; contact: shubhsharma6600@gmail.com)"
+DOCUMENT_EXTENSIONS = {
+    ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+    ".txt", ".csv", ".rtf", ".odt", ".ods", ".odp",
+}
+STOP_WORDS = set(
+    "a an and are as at be been but by can could did do does for from had has have "
+    "he her hers him his how i if in into is it its may might more most my no not of "
+    "on or our out over she should so than that the their them then there these they "
+    "this those to was we were what when where which who will with would you your".split()
+)
+
+
+def normalize_url(url: str) -> str:
+    url, _ = urldefrag(url.strip())
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("Enter a valid http:// or https:// URL.")
+    return url
+
+
+def host_key(url: str) -> str:
+    return (urlparse(url).hostname or "").lower().removeprefix("www.")
+
+
+def is_same_domain(url: str, root_host: str) -> bool:
+    host = host_key(url)
+    return host == root_host or host.endswith("." + root_host)
+
+
+def extension(url: str) -> str:
+    name = urlparse(url).path.lower().rsplit("/", 1)[-1]
+    return "." + name.rsplit(".", 1)[-1] if "." in name else ""
+
+
+def make_summary(paragraphs: list[dict[str, str]], limit: int = 4) -> dict[str, Any]:
+    sentences: list[str] = []
+    for item in paragraphs:
+        sentences.extend(re.split(r"(?<=[.!?])\s+", item.get("text", "")))
+    sentences = [re.sub(r"\s+", " ", s).strip() for s in sentences if len(s.split()) >= 7]
+    if not sentences:
+        return {
+            "summary": "No readable article text was extracted from this page.",
+            "key_points": [],
+            "important_terms": [],
+        }
+    words = re.findall(r"[A-Za-z][A-Za-z'-]{2,}", " ".join(sentences).lower())
+    counts = Counter(w for w in words if w not in STOP_WORDS)
+    ranked = sorted(counts, key=lambda w: (-counts[w], w))[:8]
+    scored = []
+    for index, sentence in enumerate(sentences):
+        tokens = re.findall(r"[A-Za-z][A-Za-z'-]{2,}", sentence.lower())
+        score = sum(counts.get(token, 0) for token in tokens) / max(len(tokens), 1)
+        scored.append((score, index, sentence))
+    chosen = sorted(sorted(scored, reverse=True)[:limit], key=lambda item: item[1])
+    points = [sentence for _, _, sentence in chosen]
+    return {"summary": " ".join(points), "key_points": points, "important_terms": ranked}
+
+
+@dataclass
+class Page:
+    url: str
+    final_url: str
+    status_code: int | None
+    content_type: str
+    title: str
+    description: str
+    h1: str
+    headings: list[str]
+    text: str
+    word_count: int
+    internal_links: list[str]
+    external_links: list[str]
+    images: list[dict[str, str]]
+    documents: list[str]
+    response_time_ms: int
+    error: str = ""
+    paragraphs: list[dict[str, str]] | None = None
+    paragraph_count: int = 0
+    summary: dict[str, Any] | None = None
+
+    def as_dict(self) -> dict[str, Any]:

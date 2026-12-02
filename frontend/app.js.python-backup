@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+import asyncio
+import csv
+import io
+import json
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse, FileResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from openpyxl import Workbook
+
+from .crawler import SiteCrawler, normalize_url, make_summary, DEFAULT_USER_AGENT
+from . import overlay, auth
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+
+app = FastAPI(
+    title="CrawlTrace",
+    version="1.4.0",
+    description="Domain-scoped website crawler with explicit robots.txt diagnostics",
+)
+if not FRONTEND_DIR.is_dir():
+    raise RuntimeError(f"CrawlTrace frontend directory not found: {FRONTEND_DIR}")
+
+auth.init_db()
+SESSION_COOKIE = "crawltrace_session"
+PUBLIC_API_PATHS = {
+    "/api/health", "/api/auth/me", "/api/auth/login", "/api/auth/register",
+    "/api/auth/logout", "/api/overlay/state", "/api/overlay/stop",
+    "/api/overlay/event", "/api/overlay/events",
+}
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    path = request.url.path
+    if path.startswith("/api/") and path not in PUBLIC_API_PATHS:
+        user = auth.get_user(request.cookies.get(SESSION_COOKIE))
+        if not user:
+            from fastapi.responses import JSONResponse
+            return JSONResponse(
+                {"detail": "Please sign in to use the CrawlTrace workspace."},
+                status_code=401,
+            )
+    return await call_next(request)
+
+
+jobs: dict[str, dict[str, Any]] = {}
+
+
+class CrawlRequest(BaseModel):
+    url: str
+    max_pages: int = Field(default=50, ge=1, le=500)
+    delay: float = Field(default=0.5, ge=0.2, le=10)
+    user_agent: str = Field(default=DEFAULT_USER_AGENT, min_length=5, max_length=256)
+
+
+async def update_job(job_id: str, crawler: SiteCrawler):
+    job = jobs[job_id]
+    job["pages"] = [page.as_dict() for page in crawler.pages]
+    job["visited"] = len(crawler.visited)
+    job["queued"] = len(crawler.queue)
+    job["discovered"] = crawler.total_discovered
+    job["errors"] = list(crawler.errors[-100:])
+    job["robots_status"] = crawler.robots_status
+    job["robots_http_status"] = crawler.robots_http_status
+    job["robots_url"] = crawler.robots_url
+    job["paused"] = crawler.paused
+    paragraphs = [item for page in crawler.pages for item in (page.paragraphs or [])]
+    job["text_word_count"] = sum(page.word_count for page in crawler.pages)
+    job["paragraph_count"] = len(paragraphs)
+    job["text_summary"] = make_summary(paragraphs)
+    job["updated_at"] = datetime.now(timezone.utc).isoformat()
+
+
+class OverlayEvent(BaseModel):
+    job_id: str
+    page_url: str
+    element: str = "text"
+    word: str = ""
+    context: str = ""
+    href: str = ""
+    page_title: str = ""
+    timestamp: str = ""
+
+
+@app.get("/api/overlay/state")
+async def overlay_state():
+    return overlay.state()
