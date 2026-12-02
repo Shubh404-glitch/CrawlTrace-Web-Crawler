@@ -1,4 +1,4 @@
-# CrawlTrace — Web Crawler 1.2
+# CrawlTrace — Web Crawler 1.4
 
 A local, domain-scoped website crawler with a dark dashboard, live progress, page graph, extracted metadata/content/links/images/document URLs, CSV/JSON/XLSX exports, and an optional mouse-controlled Chrome page crawler.
 
@@ -9,7 +9,7 @@ A local, domain-scoped website crawler with a dark dashboard, live progress, pag
 
 ## Windows quick start
 1. Extract this ZIP.
-2. Open the extracted `CrawlTrace-Web-Crawler-1.2` folder.
+2. Open the extracted `CrawlTrace-Web-Crawler-1.4` folder.
 3. Double-click `start_windows.bat`.
 4. Wait for dependency installation and the server startup message.
 5. Open http://127.0.0.1:8000 in Google Chrome.
